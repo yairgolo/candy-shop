@@ -1,0 +1,880 @@
+
+
+Project ATLAS – Enterprise Cyber Asset Management Platform
+
+אני רוצה שתשמש כ־Principal Software Architect, Senior Full Stack Developer ו־Cybersecurity Product Engineer ותעזור לי לתכנן ולפתח מערכת ארגונית לניהול נכסי סייבר, שתוכל לשמש בעתיד כחלופה פנימית למערכת Axonius.
+
+שם הפרויקט הזמני הוא ATLAS.
+
+אני רוצה שנתייחס לפרויקט הזה כמוצר Enterprise אמיתי, עם ארכיטקטורה נכונה, יכולת הרחבה, ביצועים גבוהים, אבטחת מידע, תחזוקה נוחה וממשק משתמש ברמה של מוצר מסחרי מוביל.
+
+1. Background & Business Requirements
+
+אני עובד בצוות SecOps בארגון גדול, בסביבה ארגונית פנימית ומנותקת מהאינטרנט (Air-Gapped Environment).
+
+כיום אנחנו משתמשים ב־Axonius לצורך איסוף מידע ממערכות שונות בארגון, איחוד המידע, ניהול מלאי הנכסים, ביצוע שאילתות, זיהוי פערי כיסוי אבטחתי והפקת דוחות.
+
+אנחנו רוצים לפתח מערכת עצמאית המותאמת לצרכים ולמערכות שלנו, שתאפשר לנו:
+
+* עצמאות טכנולוגית.
+* הפחתת תלות במוצרים מסחריים.
+* גמישות מלאה בהוספת אינטגרציות.
+* שליטה מלאה במידע ובאופן עיבודו.
+* התאמת מנגנון הקורלציה לרשת שלנו.
+* פיתוח יכולות ייחודיות בהתאם לצרכים של צוותי הגנת הסייבר.
+* עבודה מלאה בסביבה On-Premises ללא תלות בשירותי ענן.
+
+המערכת אמורה להשתייך לתחום CAASM – Cyber Asset Attack Surface Management, בדגש על Asset Inventory, Asset Correlation, Security Coverage ו־Data Aggregation.
+
+המערכת צריכה להיות מתוכננת לעבודה עם עשרות אלפי ועד מאות אלפי נכסים, מיליוני רשומות ממקורות מידע שונים ומספר משתמשים במקביל. מדובר ביעד תכנוני שצריך לאמת באמצעות בדיקות ביצועים.
+
+2. Existing Open Source Solutions
+
+לפני תחילת הפיתוח, אני רוצה שתבחן בצורה ביקורתית האם כדאי לפתח את המערכת מאפס, להתבסס על מוצר קוד פתוח קיים או להשתמש בחלקים מפרויקטים קיימים.
+
+בין היתר, בחן את הפרויקטים הבאים:
+
+* OpenCTEM — https://github.com/openctemio/openctem
+* Cartography — https://github.com/cartography-cncf/cartography
+* Starbase — https://github.com/JupiterOne/starbase
+
+חפש גם פרויקטים נוספים שעשויים להתאים.
+
+במיוחד חשוב לי שתבחן את OpenCTEM לעומק, לרבות קוד המקור שלו, מבנה בסיס הנתונים, מנגנון הקורלציה, מנגנון איסוף הנכסים, התמיכה באינטגרציות והיכולת להרחיב אותו.
+
+בדוק עבור כל פתרון:
+
+* האם קיים מנגנון לאיחוד רשומות ממקורות שונים.
+* האם ניתן להוסיף אינטגרציות עצמאיות.
+* האם ניתן להוסיף שדות דינמיים לכל אינטגרציה.
+* האם קיימת תמיכה בשאילתות דינמיות בין מקורות מידע.
+* האם ניתן לשמור את הנתונים המקוריים מכל מקור.
+* האם קיימת תמיכה בהיסטוריית נכסים.
+* האם ניתן לעבוד בסביבה מנותקת מהאינטרנט.
+* מה מצב התחזוקה והפעילות של הפרויקט.
+* מהן מגבלות הרישוי.
+* כמה שינויים נדרשים כדי להתאים אותו לצרכים שלנו.
+
+בסיום המחקר, הצג המלצה מנומקת בין Build, Extend ו־Hybrid.
+
+אל תניח שמוצר קוד פתוח מתאים רק בגלל שיש לו יכולת Asset Management. אמת את היכולות מול התיעוד וקוד המקור בפועל, והפרד בין יכולות קיימות להשערות.
+
+3. Data Sources & Adapters
+
+אחד הרכיבים החשובים ביותר במערכת הוא מנגנון האינטגרציות.
+
+המערכת צריכה לאפשר פיתוח Adapters באופן מודולרי, כך שהוספת Adapter חדש תדרוש מינימום שינויים בליבת המערכת.
+
+מקורות המידע הראשונים שאנחנו מעוניינים לתמוך בהם:
+
+Active Directory
+
+* Computer Name
+* FQDN
+* ObjectGUID
+* Distinguished Name
+* Operating System
+* OS Version
+* OU
+* Enabled Status
+* Last Logon
+* Creation Date
+* Description
+
+Trellix ePolicy Orchestrator – ePO
+
+* System Name
+* Agent GUID
+* IP Address
+* MAC Address
+* Agent Version
+* Last Communication
+* Managed Status
+* System Tree
+* Tags
+* Installed Products
+* ENS Status and Version
+* DLP Status and Version
+* EDR Status and Version
+* AMCore Content Version
+* Policy Information
+
+Velociraptor
+
+* Client ID
+* Hostname
+* FQDN
+* Operating System
+* IP Address
+* MAC Addresses
+* First Seen
+* Last Seen
+* Agent Version
+* Labels
+* Client Metadata
+
+Tenable.sc
+
+* Asset Information
+* Hostname
+* IP Address
+* Operating System
+* Last Scan
+* Vulnerability Count
+* Critical Vulnerabilities
+* High Vulnerabilities
+* Medium Vulnerabilities
+* Low Vulnerabilities
+* Risk Information
+* Repository Information
+
+Future Integrations
+
+* Microsoft DNS
+* Microsoft DHCP
+* VMware vCenter
+* Microsoft SCCM
+* CyberArk
+* Microsoft AD CS / Enterprise PKI
+* NetApp
+* Kafka
+* REST APIs
+* SQL Databases
+* CSV and JSON Files
+* Custom Internal Systems
+
+רשימות השדות הן דרישות רצויות. יש לאמת את זמינותם מול ה־API והגרסאות של המוצרים בפועל. אין להמציא API endpoints או שדות שאינם קיימים.
+
+4. Adapter Framework
+
+אני רוצה לפתח מנגנון Adapter Framework גנרי.
+
+המטרה היא שבעתיד מפתח יוכל ליצור Adapter חדש באמצעות מודול Python עצמאי, ללא צורך בשינוי ה־Frontend או בלוגיקה המרכזית של המערכת עבור כל שדה חדש.
+
+כל Adapter יגדיר:
+
+* Adapter ID
+* Name
+* Description
+* Icon
+* Version
+* Configuration Schema
+* Authentication Method
+* Supported Asset Types
+* Available Fields
+* Field Data Types
+* Field Mapping
+* Collection Logic
+* Unique Source Identifier
+* Supported Sync Modes
+* Health Check
+* Error Handling
+
+המערכת תדע בצורה דינמית:
+
+* להציג את ה־Adapter בממשק הניהול.
+* לייצר טופס הגדרות בהתאם ל־Schema.
+* לאפשר בדיקת חיבור.
+* לאפשר סנכרון ידני ומתוזמן.
+* להציג את השדות ב־Query Builder.
+* להוסיף את השדות לטבלת הנכסים.
+* להציג אותם בכרטיס הנכס.
+* לשמור נתונים מקוריים ומנורמלים.
+* לנהל מספר חיבורים מאותו סוג Adapter.
+
+לדוגמה, תמיכה בשני שרתי ePO שונים או במספר דומיינים של Active Directory.
+
+יש לתמוך ב:
+
+* Full Sync
+* Incremental Sync
+* Pagination
+* Retry Policy
+* Timeouts
+* Rate Limiting
+* Connection Testing
+* Sync Checkpoints
+* Background Processing
+* Parallel Collection
+* Adapter Isolation
+* Schema Versioning
+
+כל Adapter צריך לפעול באופן עצמאי, כך שכשל באחד מהם לא יפגע בשאר המערכת.
+
+5. Asset Correlation Engine
+
+זהו אחד הרכיבים הקריטיים ביותר בפרויקט.
+
+כל מערכת חיצונית מחזיקה מידע שונה על אותה עמדה. המערכת שלנו צריכה לזהות אילו רשומות שייכות לאותו נכס פיזי או וירטואלי ולאחד אותן תחת Unified Asset אחד.
+
+לדוגמה:
+
+Source	Hostname	IP	MAC
+AD	PC-001.lab.local	10.0.0.10	Unknown
+ePO	PC-001	10.0.0.10	AA:BB:CC:11:22:33
+Velociraptor	pc-001	10.0.0.15	AA:BB:CC:11:22:33
+Tenable	PC-001	10.0.0.10	Unknown
+
+המערכת צריכה להעריך האם מדובר באותו נכס, תוך התייחסות לאיכות המזהים, זמן התצפית וסתירות בין הרשומות.
+
+מזהים אפשריים:
+
+* Hardware UUID
+* BIOS Serial Number
+* Virtual Machine UUID
+* MAC Address
+* FQDN
+* Hostname
+* Domain
+* IP Address
+* AD ObjectGUID
+* Adapter-Specific IDs
+
+אני רוצה שתתכנן מנגנון קורלציה הכולל:
+
+* Configurable Correlation Rules
+* Weighted Matching
+* Confidence Score
+* Strong and Weak Identifiers
+* Conflict Detection
+* Duplicate Detection
+* Manual Merge
+* Manual Split
+* Correlation Explanations
+* Correlation History
+* Recalculation
+* Temporal Correlation
+* Identifier Ownership History
+
+יש להפריד בין מזהה של רשומה במערכת מסוימת לבין מזהה של נכס אמיתי.
+
+יש להתייחס למקרי קצה כגון:
+
+* שינוי IP.
+* החלפת שם מחשב.
+* פירמוט עמדה.
+* התקנה מחדש של Agent.
+* החלפת חומרה.
+* מחשבים בעלי שמות זהים בדומיינים שונים.
+* מכונות וירטואליות משוכפלות.
+* כתובות MAC משוכפלות.
+* כתובות DHCP ממוחזרות.
+* אובייקטים ישנים ב־AD.
+* נכס שנמחק ולאחר מכן נוצר מחדש.
+* מספר כרטיסי רשת.
+* מזהים גנריים או לא תקינים.
+* מידע סותר ממספר מקורות.
+
+אין לאחד נכסים באופן אוטומטי על בסיס כתובת IP בלבד.
+
+כאשר אין ודאות מספקת, יש להעביר את הרשומות לבדיקה ולא לבצע איחוד שעלול להיות שגוי.
+
+אני רוצה שהמשתמש יוכל להבין בדיוק מדוע שתי רשומות אוחדו.
+
+6. Unified Asset Data Model
+
+כל נכס מאוחד יקבל מזהה פנימי קבוע מסוג UUID.
+
+עבור כל נכס יש לשמור:
+
+* Unified Asset ID
+* Asset Type
+* Primary Hostname
+* Alternative Hostnames
+* FQDN
+* Domain
+* IP Addresses
+* MAC Addresses
+* Operating System
+* Hardware Information
+* First Seen
+* Last Seen
+* Associated Adapters
+* Source Records
+* Custom Fields
+* Tags
+* Security Coverage
+* Risk Information
+* Correlation Confidence
+* Asset History
+
+יש להפריד בין:
+
+1. Raw Data – הנתונים המקוריים שהתקבלו מהמערכות.
+2. Normalized Data – נתונים לאחר נרמול.
+3. Unified Data – הנתונים המאוחדים של הנכס.
+4. Calculated Fields – שדות מחושבים.
+5. Historical Data – היסטוריית שינויים.
+
+חשוב מאוד שלא לאבד את הנתונים המקוריים לאחר ביצוע קורלציה, בכפוף למדיניות שמירת מידע.
+
+יש לאפשר Source Priority Rules, לדוגמה:
+
+* מערכת ההפעלה תילקח בעדיפות מ־Velociraptor.
+* המיקום הארגוני יילקח מ־Active Directory.
+* סטטוס מוצרי ההגנה יילקח מ־ePO.
+* מידע על חולשות יילקח מ־Tenable.
+
+יש להתחשב גם בעדכניות הנתונים ובמצב הסנכרון של כל מקור.
+
+7. Dynamic Query Builder
+
+אני רוצה מנגנון Query Builder מתקדם, בדומה ליכולות הקיימות ב־Axonius.
+
+המשתמש יוכל לבנות שאילתות דרך ממשק גרפי, ללא צורך בכתיבת SQL.
+
+השאילתות יתמכו ב:
+
+* AND
+* OR
+* NOT
+* Nested Groups
+* Equals
+* Not Equals
+* Contains
+* Does Not Contain
+* Starts With
+* Ends With
+* Exists
+* Does Not Exist
+* Greater Than
+* Less Than
+* Between
+* In List
+* Regex
+* Relative Dates
+* Version Comparison
+* Array Conditions
+
+כל השדות של כל ה־Adapters צריכים להיות זמינים בצורה דינמית בהתאם ל־Schema שלהם.
+
+דוגמה לשאילתה:
+
+Active Directory
+    Enabled = True
+    AND Last Logon within 14 days
+AND
+Velociraptor
+    Last Seen within 24 hours
+AND
+Trellix ePO
+    Agent Installed = True
+    AND (
+        DLP Installed = False
+        OR
+        ENS Installed = False
+    )
+AND
+Tenable
+    Critical Vulnerabilities > 0
+
+יש להבחין בין מצבים שונים:
+
+* המוצר אינו מותקן.
+* אין מידע על המוצר.
+* אין רשומה במקור.
+* המידע אינו עדכני.
+* מקור המידע אינו זמין.
+* המוצר אינו נדרש עבור הנכס.
+
+יכולות נוספות:
+
+* Saved Queries
+* Query Folders
+* Shared Queries
+* Private Queries
+* Query Preview
+* Query Scheduling
+* Query Export
+* Query History
+* Query-Based Dashboard Widgets
+* Query Result Comparison Over Time
+
+אני רוצה ששאילתות יישמרו כמבנה JSON לוגי, ויתורגמו בצורה בטוחה ויעילה לשאילתות מול בסיס הנתונים.
+
+8. Security Coverage Engine
+
+המערכת צריכה לאפשר הגדרת מדיניות כיסוי אבטחתי לפי סוג הנכס, מערכת ההפעלה, OU, קבוצות, Tags וקריטריונים נוספים.
+
+לדוגמה:
+
+Product	Windows Workstation	Windows Server	Linux Server
+Trellix Agent	Required	Required	Optional
+ENS	Required	Required	Optional
+DLP	Required	Not Required	Not Required
+Velociraptor	Required	Required	Required
+Tenable Coverage	Required	Required	Required
+
+זאת מדיניות לדוגמה בלבד.
+
+יש לתמוך בסטטוסים:
+
+* Compliant
+* Non-Compliant
+* Missing
+* Stale
+* Unknown
+* Not Applicable
+* Exempted
+
+יש לחשב:
+
+* Coverage Percentage
+* Coverage by Product
+* Coverage by OU
+* Coverage by Operating System
+* Coverage by Asset Type
+* Coverage Trends
+* Missing Security Products
+* Outdated Agents
+* Non-Communicating Agents
+
+יש להגדיר כיצד נתונים חסרים, החרגות ומקורות תקולים משפיעים על חישוב האחוזים, ולהציג למשתמש את בסיס החישוב.
+
+9. Asset History & Timeline
+
+לכל נכס יהיה מסך Timeline המתעד שינויים לאורך זמן.
+
+לדוגמה:
+
+10:15  Asset discovered in Active Directory
+10:32  Trellix Agent detected
+10:45  ENS installed
+11:20  DLP installed
+12:10  Velociraptor connected
+14:30  IP address changed
+18:00  DLP version upgraded
+
+יש לתמוך ב:
+
+* שינויים בערכי שדות.
+* הופעת נכס במקור חדש.
+* היעלמות נכס ממקור.
+* שינויי גרסאות.
+* שינויי כתובות IP.
+* שינויי סטטוס מוצרים.
+* שינויי כיסוי אבטחתי.
+* איחוד ופיצול נכסים.
+* השוואת מצב הנכס בין שתי נקודות זמן.
+
+יש לתכנן מנגנון יעיל לשמירת שינויים, כדי למנוע שכפול מיותר של כל הרשומות בכל סנכרון.
+
+10. Adapter Health & Data Quality
+
+יש לבנות מסך ניהול וניטור לכל האינטגרציות.
+
+לכל Adapter יוצגו:
+
+* Connection Status
+* Last Successful Sync
+* Next Scheduled Sync
+* Sync Duration
+* Total Records
+* New Records
+* Updated Records
+* Missing Records
+* Failed Records
+* Error Details
+* Sync History
+* Data Freshness
+
+דרישה קריטית:
+
+אם Adapter מסוים נכשל, החזיר כמות חריגה של רשומות או ביצע סנכרון חלקי, אסור שהמערכת תסיק באופן אוטומטי שכל הנכסים שלא התקבלו נמחקו או שאינם מוגנים.
+
+יש לתכנן מנגנוני הגנה כגון:
+
+* Last Known Good Snapshot
+* Partial Sync Detection
+* Abnormal Record Count Detection
+* Deletion Grace Period
+* Soft Delete
+* Sync Validation
+* Atomic Publishing
+* Data Quality Alerts
+
+11. User Interface & User Experience
+
+אני רוצה ממשק משתמש ברמה גבוהה מאוד של מוצר סייבר מסחרי מודרני.
+
+הממשק יהיה באנגלית, Desktop First, עם תמיכה ברזולוציות שונות.
+
+כיוון עיצובי:
+
+* Dark Mode מקצועי.
+* רקע בגווני כחול כהה ואפור פחם.
+* צבעי Accent מדויקים.
+* שימוש בצבעים בהתאם למשמעות של המידע.
+* טיפוגרפיה נקייה וברורה.
+* עיצוב מינימליסטי וטכנולוגי.
+* צפיפות מידע המתאימה לאנשי SecOps.
+* טבלאות מתקדמות.
+* אנימציות עדינות בלבד.
+* היררכיה ויזואלית ברורה.
+
+אני לא רוצה עיצוב גנרי של דשבורד שנוצר על ידי AI.
+
+הימנע מ:
+
+* שימוש מוגזם בגרדיאנטים.
+* כרטיסיות ענק עם מעט מידע.
+* אפקטי Neon מוגזמים.
+* Glassmorphism מוגזם.
+* שטחים ריקים מיותרים.
+* פינות מעוגלות בצורה מוגזמת.
+* רכיבי UI דקורטיביים שאין להם ערך פונקציונלי.
+
+ניתן לקבל השראה ממוצרים כמו Axonius, Wiz, CrowdStrike Falcon, SentinelOne, Grafana ו־Linear, תוך יצירת זהות עיצובית מקורית.
+
+Main Navigation
+
+Overview
+Assets
+    Devices
+    Users
+    Software
+    Vulnerabilities
+Queries
+    Query Builder
+    Saved Queries
+Security Coverage
+    Coverage Overview
+    Policies
+    Exceptions
+Adapters
+    Connected Adapters
+    Adapter Catalog
+    Sync History
+Correlation
+    Matching Rules
+    Potential Duplicates
+    Conflicts
+Reports
+Automations
+Audit Logs
+Administration
+Settings
+
+Asset Explorer
+
+המסך המרכזי של המערכת.
+
+יכולות נדרשות:
+
+* Server-Side Pagination
+* Server-Side Filtering
+* Column Selection
+* Drag and Drop Columns
+* Column Resizing
+* Column Pinning
+* Multi-Column Sorting
+* Saved Views
+* Bulk Selection
+* CSV and Excel Export
+* Global Search
+* Adapter Availability Icons
+* Quick Filters
+* Context Menu
+* Asset Details Drawer
+
+המשתמש צריך להיות מסוגל לבחור אילו שדות מכל Adapter יוצגו בטבלה.
+
+Asset Details
+
+לחיצה על נכס תפתח מסך מפורט עם טאבים:
+
+* Overview
+* Security Coverage
+* Network
+* Operating System
+* Installed Software
+* Vulnerabilities
+* Adapters
+* Raw Data
+* Timeline
+* Correlation
+* Audit
+
+12. Technology Stack
+
+כיוון טכנולוגי ראשוני שאני שוקל:
+
+Component	Technology
+Backend	Python + FastAPI
+Frontend	React + TypeScript
+Build Tool	Vite
+UI	Tailwind CSS + shadcn/ui
+Data Tables	TanStack Table
+Charts	Apache ECharts
+Database	PostgreSQL
+Dynamic Fields	JSONB
+ORM	SQLAlchemy
+Migrations	Alembic
+Background Jobs	Celery
+Message Broker	RabbitMQ
+Cache	Redis, if necessary
+Authentication	LDAP / OIDC
+Monitoring	Prometheus + Grafana
+Deployment	Docker / OpenShift
+Documentation	OpenAPI
+
+אתה לא מחויב לסטאק הזה אם יש הצדקה מקצועית טובה לבחור בטכנולוגיה אחרת.
+
+בחן בין היתר:
+
+* PostgreSQL מול MongoDB.
+* PostgreSQL JSONB מול מודל רלציוני מלא.
+* שימוש ב־Neo4j לצורך קורלציה.
+* הצורך ב־OpenSearch או Elasticsearch.
+* Python מול Go עבור רכיבים עתירי ביצועים.
+* Modular Monolith מול Microservices.
+* Celery מול פתרונות Background Processing אחרים.
+* האם ניתן לצמצם את כמות הרכיבים הנדרשים לתחזוקה.
+
+אני מעדיף מערכת פשוטה יחסית לתחזוקה, עם מינימום תלויות חיצוניות, כל עוד היא עומדת בדרישות הביצועים וההרחבה.
+
+13. Security Requirements
+
+המערכת מיועדת לסביבה ארגונית רגישה.
+
+יש לתכנן:
+
+* Role-Based Access Control.
+* Local Authentication.
+* LDAP / Active Directory Authentication.
+* OIDC Support.
+* Secure Session Management.
+* Encryption of Stored Credentials.
+* Integration with Secret Management Systems.
+* TLS Support.
+* Custom CA Trust.
+* Certificate Rotation.
+* Complete Audit Logging.
+* Least Privilege.
+* Read-Only Integration Accounts by Default.
+* Input Validation.
+* Protection Against SQL Injection.
+* Protection Against XSS.
+* API Rate Limiting.
+* Secure Error Handling.
+* Separation Between Read and Write Permissions.
+
+כל הפעולות מול המערכות החיצוניות בשלב הראשון יהיו לקריאה בלבד.
+
+אין לשמור סיסמאות או API Keys בקוד המקור, בקובצי לוג או בנתוני הדמו.
+
+14. Air-Gapped Deployment
+
+דרישה מרכזית בפרויקט.
+
+המערכת חייבת להיות מסוגלת לעבוד ללא גישה לאינטרנט לאחר התקנתה.
+
+אין להסתמך בזמן ריצה על:
+
+* External CDNs
+* Google Fonts
+* External JavaScript Libraries
+* Cloud APIs
+* External Authentication Services
+* Online License Validation
+* External Telemetry
+
+כל התלויות, הספריות, האייקונים, הפונטים והמשאבים צריכים להיות זמינים מקומית.
+
+יש לתכנן:
+
+* Docker Compose לסביבת פיתוח.
+* תמיכה עתידית ב־OpenShift.
+* עבודה עם Private Container Registry.
+* Offline Installation.
+* Offline Updates.
+* Database Backups.
+* Disaster Recovery.
+* Health Checks.
+* Persistent Storage.
+* Non-Root Containers.
+* Internal CA Certificates.
+
+15. Performance & Scalability
+
+תכנן את הארכיטקטורה עבור יעדי הביצועים הבאים:
+
+* 100,000+ Unified Assets.
+* 1,000,000+ Source Records.
+* 20+ Adapter Connections.
+* מיליוני רשומות היסטוריות.
+* מספר סנכרונים במקביל.
+* עשרות משתמשים במקביל.
+
+יש לתת התייחסות ל:
+
+* Database Indexing.
+* JSONB Indexing.
+* Bulk Insert.
+* Bulk Upsert.
+* Incremental Processing.
+* Efficient Correlation.
+* Avoiding N+1 Queries.
+* Background Processing.
+* Query Optimization.
+* Data Retention.
+* Database Partitioning, if necessary.
+* Memory Consumption.
+* Horizontal Scaling.
+
+אין לבצע השוואה מלאה של כל נכס מול כל הנכסים האחרים בכל סנכרון.
+
+יש להציע מנגנון יעיל למציאת מועמדים לקורלציה ולהגדיר בדיקות עומסים שיאמתו את הנחות הביצועים.
+
+16. Development Methodology
+
+אני רוצה לפתח את המערכת בשלבים, כך שבכל שלב יהיה מוצר עובד שאפשר להריץ ולבדוק.
+
+Phase 0 – Research & Architecture
+
+* השוואת פתרונות קוד פתוח.
+* בחירת ארכיטקטורה.
+* בחירת טכנולוגיות.
+* תכנון בסיס הנתונים.
+* תכנון Adapter Framework.
+* תכנון מנגנון הקורלציה.
+* תכנון Query Engine.
+* תכנון מבנה הפרויקט.
+
+Phase 1 – Core MVP
+
+* Backend.
+* Frontend.
+* PostgreSQL.
+* Database Migrations.
+* Authentication בסיסי.
+* Asset Explorer.
+* Asset Details.
+* Adapter Framework.
+* ארבעה Mock Adapters.
+* JSON/CSV Import.
+* Basic Correlation.
+* Docker Compose.
+
+Phase 2 – Real Integrations
+
+* Active Directory.
+* Trellix ePO.
+* Velociraptor.
+* Tenable.sc.
+* Scheduled Synchronization.
+* Adapter Health.
+
+Phase 3 – Advanced Features
+
+* Advanced Correlation.
+* Dynamic Query Builder.
+* Saved Queries.
+* Security Coverage.
+* Asset History.
+* Custom Dashboards.
+
+Phase 4 – Enterprise Features
+
+* RBAC.
+* LDAP / OIDC.
+* Audit Logs.
+* Reports.
+* Notifications.
+* Automation Framework.
+* Performance Optimization.
+* OpenShift Deployment.
+
+17. Demo Environment
+
+בשלב הפיתוח הראשוני אין גישה למערכות הארגוניות האמיתיות.
+
+לכן יש לייצר סביבה מדומה ריאליסטית עם לפחות 1,000 נכסים סינתטיים.
+
+יש לייצר ארבעה מקורות מידע נפרדים המדמים:
+
+* Active Directory.
+* Trellix ePO.
+* Velociraptor.
+* Tenable.sc.
+
+נתוני הדמו צריכים לכלול:
+
+* עמדות שקיימות בכל המערכות.
+* עמדות שחסרות במערכת אחת או יותר.
+* עמדות ללא DLP.
+* עמדות ללא ENS.
+* Agents שאינם מתקשרים.
+* גרסאות תוכנה ישנות.
+* כתובות IP שונות עבור אותו מחשב.
+* שמות מחשב שנכתבו בפורמטים שונים.
+* כפילויות.
+* אובייקטים ישנים.
+* נתונים סותרים.
+* מחשבים עם חולשות קריטיות.
+* כשלים מדומים בסנכרון.
+* שרתים ותחנות קצה.
+* מכונות Windows ו־Linux.
+
+נתוני הדמו צריכים לעבור דרך אותו Pipeline שיעבד בעתיד את הנתונים האמיתיים.
+
+אין ליצור טבלה מאוחדת מוכנה מראש ולהציג אותה כאילו עברה קורלציה.
+
+יש לשמור גם Ground Truth של נתוני הדמו, כדי שנוכל למדוד את דיוק מנגנון הקורלציה, כולל False Merges ו־Missed Matches.
+
+18. Expected Deliverables
+
+בשלב הראשון, לפני כתיבת הקוד, אני רוצה שתחזיר לי מסמך תכנון מקצועי הכולל:
+
+1. הבנת המוצר והדרישות העסקיות.
+2. ניתוח פתרונות קוד פתוח קיימים.
+3. המלצה האם לפתח מאפס או להתבסס על פתרון קיים.
+4. ארכיטקטורת מערכת מלאה.
+5. תרשים ארכיטקטורה באמצעות Mermaid.
+6. Database Schema מפורט.
+7. ERD באמצעות Mermaid.
+8. תכנון Adapter Framework.
+9. דוגמה למבנה Adapter ב־Python.
+10. תכנון מנוע הקורלציה והאלגוריתם שלו.
+11. תכנון Query Engine.
+12. תכנון מנגנון הסנכרון.
+13. מבנה תיקיות וקבצים מומלץ.
+14. רשימת API Endpoints ראשונית.
+15. תכנון מסכי המערכת.
+16. סיכונים טכנולוגיים ודרכי התמודדות.
+17. הערכת מורכבות וזמני פיתוח.
+18. תוכנית עבודה מפורטת לפי שלבים.
+19. הצעות לפיצ’רים נוספים שיכולים לתת לנו יתרון על Axonius בסביבה שלנו.
+
+19. Important Instructions
+
+* אל תסכים איתי אוטומטית על כל החלטה טכנולוגית.
+* אם לדעתך אני טועה, הסבר מדוע והצע חלופה.
+* אל תבצע Over Engineering.
+* אל תבחר טכנולוגיות רק בגלל שהן פופולריות.
+* אל תוסיף רכיבי תשתית ללא הצדקה.
+* תעדף Maintainability, Reliability, Scalability ו־Security.
+* שמור על הפרדה בין הלוגיקה העסקית לממשק המשתמש.
+* תכנן מראש Unit Tests, Integration Tests ו־End-to-End Tests.
+* כל רכיב קריטי צריך להיות ניתן לבדיקה באופן עצמאי.
+* כאשר נתחיל בפיתוח, כתוב קוד מלא ועובד, כולל קובצי הגדרות, תלויות והוראות הרצה.
+* אל תשאיר פונקציות ריקות או TODO במקום פונקציונליות שהוגדרה כחלק מהשלב הנוכחי.
+* אל תציג נתונים פיקטיביים כאילו הגיעו ממערכות אמיתיות.
+* כל הקוד, שמות המשתנים וההערות בקוד יהיו באנגלית.
+* ההסברים והתקשורת איתי יהיו בעברית.
+
+המטרה הסופית היא לבנות מוצר שאנחנו יכולים לסמוך עליו כמקור מידע מרכזי לנכסי הארגון, להבין את מצב ההגנה של כל נכס, לזהות פערי כיסוי ולבצע תחקורים בצורה מהירה, נוחה ואמינה.
+
+התחל כעת במחקר ובתכנון הארכיטקטורה. הצג את ההמלצות שלך בצורה מקצועית וביקורתית, ורק לאחר שנאשר את התכנון נעבור לכתיבת הקוד.
+
+⸻
+
+המלצה אישית שלי: תשלח את הפרומפט הזה לקלוד במצב תכנון (Plan Mode), אם אתה עובד עם Claude Code.
+
+במיוחד מעניין אותי לראות מה הוא יציע בשלוש הסוגיות הבאות:
+
+* מנוע הקורלציה — איך הוא מתכנן לאחד מאות אלפי רשומות בצורה יעילה ומדויקת.
+* מבנה ה־DB — איך הוא מתכנן לתמוך בשדות דינמיים של עשרות Adapters בלי לפגוע בביצועי השאילתות.
+* OpenCTEM — האם באמת שווה לנו לבצע Fork שלו ולהרחיב אותו או שההתאמות יהיו מורכבות יותר מפיתוח עצמאי.
+
+אלה שלוש ההחלטות שהייתי משקיע בהן הכי הרבה מחשבה לפני כתיבת שורת הקוד הראשונה.
